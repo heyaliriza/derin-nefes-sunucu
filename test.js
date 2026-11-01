@@ -94,6 +94,14 @@ const check = (ok, what) => { console.log((ok ? "  ok   " : "  HATA ") + what); 
     [{ board: "speedrun", id: k1, name: ["a", 0, 0], value: 500000 }, "bad_name"],
     [{ board: "speedrun", id: k1, name: [0, 0, 0], value: 10 }, "bad_value"],
   ];
+  // bayılıp biten speedrun: kalan seviye × 1e8 + süre; bitirenlerin arkasında, ulaştığı seviyeye göre sıralanır
+  const yarim = crypto.randomBytes(12).toString("hex"), yarim2 = crypto.randomBytes(12).toString("hex");
+  await gonder({ board: "speedrun", id: yarim, name: [2, 2, 2], value: 5 * 100000000 + 200000 });
+  await gonder({ board: "speedrun", id: yarim2, name: [2, 2, 3], value: 2 * 100000000 + 400000 });
+  g = await (await fetch(base + "?board=speedrun&id=" + yarim)).json();
+  const syar = g.rows.findIndex((r) => r.me), sy2 = g.rows.findIndex((r) => r.value === 2 * 100000000 + 400000), sbit = g.rows.findIndex((r) => r.value === 300000);
+  check(sbit >= 0 && sbit < sy2 && sy2 < syar, "bitmeyen speedrun bitenlerin ardında, daha ileri gidenler önde");
+  kotu.push([{ board: "speedrun", id: k1, name: [0, 0, 0], value: 3 * 100000000 + 5 * 3600 * 1000 }, "bad_value"]);
   let red = 0;
   for (const [o, e] of kotu) { const [s2, j2] = await gonder(o); if (s2 === 400 && j2.error === e) red++; }
   check(red === kotu.length, "bozuk skorlar reddedilir (tablo, kimlik, ad, değer)");

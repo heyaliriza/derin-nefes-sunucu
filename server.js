@@ -41,8 +41,13 @@ const sayfalar = { "/gizlilik": "gizlilik.html", "/gizlilik.html": "gizlilik.htm
 // 0-99 arası sayı; her oyuncuya kendi dilinde gösterilir) ya da oyuncunun yazdığı ad (3-16 karakter: Latin harfleri,
 // rakam, boşluk, . _ -; kötü sözler süzülür). Yazılan ad bildirilip gizlenince zarla üretilen ad görünür; bu yüzden o
 // da her zaman saklanır.
+// Speedrun değeri = kalan seviye × SR_ADIM + süre (ms). Bitirenler (kalan 0) süreye göre önde; bayılıp bitiremeyenler
+// ulaşılan seviyeye, eşitse süreye göre arkada (oyundaki main.gd ile aynı kural).
+const SR_ADIM = 100000000;
 const TABLOLAR = {
-  speedrun: { kucuk: true, min: 90000, max: 4 * 3600 * 1000 },   // ms; 1. bölüm 90 saniyeden kısa sürmez
+  speedrun: { kucuk: true, min: 0, max: 20 * SR_ADIM,
+    // süre 4 saati geçmez; bitirilen koşu 90 saniyeden kısa olamaz
+    gecerli: (d) => d % SR_ADIM <= 4 * 3600 * 1000 && (d >= SR_ADIM || d >= 90000) },
   souls: { kucuk: true, min: 0, max: 100000 },                    // 1. bölümü bitirene kadar ölüm sayısı
   endless: { kucuk: false, min: 1, max: 100000 },                 // Sonsuz Mod'da bayıltılan rakip
 };
@@ -324,7 +329,7 @@ function skorIstek(req, res, url) {
     const yazili = typeof m.name === "string";
     const ad = yazili ? m.gen : m.name;
     if (!gecerliUclu(ad)) return json(res, 400, { error: "bad_name" });
-    if (!Number.isInteger(deger) || deger < t.min || deger > t.max) return json(res, 400, { error: "bad_value" });
+    if (!Number.isInteger(deger) || deger < t.min || deger > t.max || (t.gecerli && !t.gecerli(deger))) return json(res, 400, { error: "bad_value" });
     const simdi = Date.now();
     try {
       // yazılan ad kabul edilmezse skor yine kaydedilir, zarla üretilen adla; oyun yanıttan anlayıp adı geri alır
